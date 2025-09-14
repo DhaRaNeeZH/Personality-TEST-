@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>16-Type Personality Test — Chart Fix</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.3.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+<style>
+  :root{
+    --brand: #3e6ce9;
+    --brand-strong: #2b4dbf;
+    --muted: #6d7580;
+    --bg: #ffffff;
+    --card: transparent;
+    --text: #111827;
+    --muted-text: #5b6470;
+    --circle-border: #bbb;
+    --accent1: #e74c3c;
+    --accent2: #e67e22;
+    --accent3: #95a5a6;
+    --accent4: #2ecc71;
+    --accent5: #27ae60;
+    --progress-from: var(--brand);
+    --progress-to: var(--brand-strong);
+    --break-bg: #fafbfd;
+    --break-border: rgba(0,0,0,0.04);
+  }
+
+  body.dark{
+    --brand: #3e6ce9;
+    --brand-strong: #2b4dbf;
+    --muted: #9aa6b2;
+    --bg: #07090b;
+    --card: transparent;
+    --text: #e6eef9;
+    --muted-text: #9aa6b2;
+    --circle-border: #2b3a44;
+    --accent1: #ff7b73;
+    --accent2: #ffb36b;
+    --accent3: #93a0aa;
+    --accent4: #78e39b;
+    --accent5: #4cd17a;
+    --progress-from: var(--brand);
+    --progress-to: var(--brand-strong);
+    --break-bg: #0b1013;
+    --break-border: rgba(255,255,255,0.03);
+  }
+
+  html,body{ height:100%; }
+  body{ margin:0; font-family:"Segoe UI", Tahoma, Geneva, Verdana, sans-serif; background:var(--bg); color:var(--text); -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+  header{ display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:var(--brand); color:#fff; position:sticky; top:0; z-index:120; box-shadow:0 2px 6px rgba(0,0,0,0.08); }
+  .menu-btn{ font-size:20px; cursor:pointer; user-select:none; }
+  .app-title{ font-weight:700; margin-left:8px; }
+
+  .header-controls{ display:flex; gap:8px; align-items:center; }
+  .theme-toggle{
+    width:40px; height:36px; border-radius:8px; border:none; background:rgba(255,255,255,0.12); color:#fff; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; font-size:16px;
+  }
+  .theme-toggle:hover{ background:rgba(255,255,255,0.18); }
+
+  /* sidebar */
+  .sidebar{ position:fixed; left:-280px; top:0; width:260px; height:100%; background:#233a8a; color:#fff; padding:18px; box-shadow:2px 0 18px rgba(0,0,0,0.25); transition:left .28s; z-index:140; border-right:1px solid rgba(255,255,255,0.03); }
+  .sidebar.active{ left:0; }
+  .sidebar h3{ margin:4px 0 12px; font-size:1.05rem; }
+  .sidebar a, .sidebar a:link, .sidebar a:visited, .sidebar a:active { color: #fff; text-decoration: none !important; display:block; padding:10px 6px; border-radius:8px; font-weight:600; margin-bottom:6px; }
+  .sidebar a:hover{ background:rgba(255,255,255,0.06); }
+  .overlay{ position:fixed; inset:0; background:rgba(0,0,0,0.36); display:none; z-index:130; }
+  .overlay.active{ display:block; }
+
+  main.site{ max-width:980px; margin:18px auto; padding:0 12px; box-sizing:border-box; min-height:calc(100vh - 80px); }
+  .card{ background:transparent; padding:18px; border-radius:12px; box-shadow:none; margin-bottom:18px; border:none; color:var(--text); }
+  .page{ display:none; }
+  .page.active{ display:block; }
+
+  .menu-hero{text-align:center; padding:36px 10px; }
+  .big-cta{ padding:14px 22px; border-radius:28px; background:var(--brand); color:#fff; border:none; font-size:1.05rem; cursor:pointer; font-weight:700; }
+  .big-cta:hover{ background:var(--brand-strong); }
+
+  .age-grid{ display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-top:12px; }
+  .age-btn{ min-width:120px; padding:10px 14px; border-radius:10px; border:1px solid rgba(0,0,0,0.06); cursor:pointer; background:transparent; font-weight:700; color:var(--text); transition: transform .12s, background .18s, color .18s, box-shadow .18s; }
+  .age-btn:hover{ background: linear-gradient(90deg,var(--brand),var(--brand-strong)); color: #fff; box-shadow: 0 10px 22px rgba(43,77,191,0.12); transform: translateY(-4px); }
+  .age-btn.active{ background: linear-gradient(90deg,var(--brand),var(--brand-strong)); color:#fff; border-color:transparent; box-shadow: 0 6px 18px rgba(43,77,191,0.14); }
+
+  .progress{ height:12px; border-radius:8px; background:rgba(0,0,0,0.06); overflow:hidden; margin:14px 0; }
+  .progress-bar{ height:100%; width:0; background: linear-gradient(90deg,var(--progress-from),var(--progress-to)); transition: width .36s; }
+
+  .question{ margin:18px 0; }
+  .question-text{ display:flex; align-items:flex-start; gap:12px; }
+  .q-num{ width:40px; text-align:right; font-weight:700; color:var(--muted); flex-shrink:0; }
+  .q-content{ flex:1; line-height:1.4; }
+
+  .answers-text{ display:flex; justify-content:flex-start; gap:12px; font-size:.95rem; margin-top:8px; font-weight:700; align-items:center; }
+  .answers-text span:first-child { color: var(--accent1); }
+  .answers-text span:nth-child(2) { color: var(--muted-text); }
+  .answers-text span:last-child { color: var(--accent5); }
+
+  .answers{ display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:flex-start; margin-top:10px; }
+  input[type="radio"]{ display:none; }
+
+  .answer-label{ cursor:pointer; display:inline-flex; align-items:center; justify-content:center; margin-right:6px; transition: transform .12s; }
+  .answer-label .circle{ border-radius:50%; border:2px solid var(--circle-border); display:inline-block; transition: all .12s; }
+  .pos1{ width:2rem; height:2rem; border-color:var(--accent1); }
+  .pos2{ width:1.6rem; height:1.6rem; border-color:var(--accent2); }
+  .pos3{ width:1.2rem; height:1.2rem; border-color:var(--accent3); }
+  .pos4{ width:1.6rem; height:1.6rem; border-color:var(--accent4); }
+  .pos5{ width:2rem; height:2rem; border-color:var(--accent5); }
+
+  .answer-label:hover .circle{ transform: scale(1.08); box-shadow: 0 8px 20px rgba(43,77,191,0.12); }
+  body.dark .answer-label:hover .circle{ box-shadow: 0 8px 26px rgba(43,77,191,0.22); }
+
+  input[type="radio"]:checked + label .pos1{ background:var(--accent1); border-color:var(--accent1); }
+  input[type="radio"]:checked + label .pos2{ background:var(--accent2); border-color:var(--accent2); }
+  input[type="radio"]:checked + label .pos3{ background:var(--accent3); border-color:var(--accent3); }
+  input[type="radio"]:checked + label .pos4{ background:var(--accent4); border-color:var(--accent4); }
+  input[type="radio"]:checked + label .pos5{ background:var(--accent5); border-color:var(--accent5); }
+
+  .pager{ display:flex; gap:12px; justify-content:space-between; margin-top:18px; }
+  .btn{ padding:10px 14px; border-radius:12px; border:none; background:var(--brand); color:#fff; cursor:pointer; font-weight:700; }
+  .btn.secondary{ background:transparent; color:var(--brand); border:1px solid var(--brand); }
+  header .btn.secondary { color: #fff; border-color: rgba(255,255,255,0.16); background: rgba(255,255,255,0.06); }
+
+  .breakdown{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:18px; }
+  .break-item{ padding:12px; border-radius:10px; background:var(--break-bg); border:1px solid var(--break-border); color:var(--text); }
+
+  .types-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-top:12px; }
+  .type-card{ padding:12px; border-radius:10px; cursor:default; transition: transform .12s, box-shadow .12s, background .12s, color .12s; background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(0,0,0,0.01)); }
+  .type-card:hover{ transform: translateY(-6px); box-shadow: 0 12px 26px rgba(43,77,191,0.14); background: linear-gradient(90deg,var(--brand),var(--brand-strong)); color:#fff; }
+
+  @media (max-width:800px){ .types-grid{ grid-template-columns:1fr; } }
+  @media (max-width:640px){ .q-num{ width:30px; } .pos1, .pos5{ width:1.8rem; height:1.8rem; } .pos2, .pos4{ width:1.4rem; height:1.4rem; } .pos3{ width:1rem; height:1rem; } .breakdown{ grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div style="display:flex;align-items:center;gap:8px">
+    <div id="openMenu" class="menu-btn" role="button" tabindex="0" aria-label="Open menu">☰</div>
+    <div class="app-title">16-Type Personality Test</div>
+  </div>
+
+  <div class="header-controls">
+    <button id="headerThemeToggle" class="theme-toggle" title="Toggle theme" aria-label="Toggle theme">🌙</button>
+    <button id="homeBtn" class="btn secondary" title="Home">Home</button>
+  </div>
+</header>
+
+<nav id="sidebar" class="sidebar" aria-hidden="true">
+  <h3>Menu</h3>
+  <a href="#" data-page="home" class="menu-link">🏠 Home</a>
+  <a href="#" data-page="age" class="menu-link">📝 Start Test</a>
+  <a href="#" data-page="about" class="menu-link">📊 About Personality Types</a>
+  <a href="#" data-page="help" class="menu-link">❓ Help</a>
+
+  <hr style="border:none;border-top:1px solid rgba(255,255,255,0.06);margin:12px 0">
+
+  <div style="font-size:.95rem;margin-bottom:8px">Quick actions</div>
+  <button id="clearProgress" style="display:block;padding:8px 10px;background:rgba(255,255,255,0.04);color:#fff;border-radius:8px;border:none;cursor:pointer">🧹 Clear Saved Progress</button>
+</nav>
+<div id="overlay" class="overlay" aria-hidden="true"></div>
+
+<main class="site" id="main">
+
+  <section id="home" class="page active">
+    <div class="card menu-hero">
+      <h1>16-Type Personality Test</h1>
+      <p style="color:var(--muted);max-width:760px;margin:8px auto 18px">Discover your MBTI-like personality type. Choose an age group to start.</p>
+      <div style="max-width:420px;margin:0 auto;display:flex;gap:12px;flex-direction:column">
+        <button id="startBtn" class="big-cta">Start Test</button>
+        <button id="learnMore" class="btn secondary">Learn about personality types</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="age" class="page">
+    <div class="card">
+      <h2>Select your age group</h2>
+      <p style="color:var(--muted)">Choose your age group.</p>
+      <div class="age-grid">
+        <button class="age-btn" data-age="teen">Under 18</button>
+        <button class="age-btn" data-age="adult">18–30</button>
+        <button class="age-btn" data-age="senior">30+</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="quiz" class="page" aria-live="polite">
+    <div class="card">
+      <h2>Answer the questions</h2>
+      <div class="progress" aria-hidden="true"><div id="progressBar" class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"></div></div>
+      <form id="quizForm" aria-labelledby="quiz"></form>
+
+      <div class="pager" style="margin-top:10px">
+        <button id="prevBtn" class="btn secondary" aria-label="Previous">Previous</button>
+        <div style="flex:1"></div>
+        <button id="nextBtn" class="btn" aria-label="Next">Next</button>
+      </div>
+      <div style="margin-top:12px;color:var(--muted);font-size:.95rem">Tip: progress is saved automatically. Use ← → to navigate.</div>
+    </div>
+  </section>
+
+  <section id="result" class="page">
+    <div class="card" id="resultCard">
+      <h2 id="resultTitle">Your results</h2>
+      <div id="resultSummary" style="color:var(--muted)"></div>
+
+      <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:14px">
+        <div style="flex:1;min-width:240px">
+          <div class="breakdown" id="breakdownContainer"></div>
+        </div>
+
+        <div style="width:320px;min-width:220px">
+          <canvas id="radarChart" width="320" height="320" aria-label="Scores chart"></canvas>
+        </div>
+      </div>
+
+      <div class="result-actions" style="margin-top:16px">
+        <button id="retryBtn" class="btn secondary">Try again</button>
+        <button id="copyBtn" class="btn">Copy Result</button>
+        <button id="downloadPNG" class="btn secondary">Download PNG</button>
+        <button id="downloadPDF" class="btn secondary">Download PDF</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="about" class="page">
+    <div class="card">
+      <h2>About the 16 Personality Types</h2>
+      <p style="color:var(--muted)">Hover over a type box to highlight it (no clicks required). Dark mode is available in Settings → Theme.</p>
+
+      <div class="types-grid" style="margin-top:12px">
+        <div class="type-card" data-type="ISTJ"><h3>ISTJ — The Inspector</h3><p style="color:var(--muted)">Responsible, reliable, detail-oriented; blind spot: resisting sudden change.</p></div>
+        <div class="type-card" data-type="ISFJ"><h3>ISFJ — The Defender</h3><p style="color:var(--muted)">Warm, service-minded; blind spot: neglecting self-care.</p></div>
+        <div class="type-card" data-type="INFJ"><h3>INFJ — The Advocate</h3><p style="color:var(--muted)">Insightful, values-driven; blind spot: taking criticism personally.</p></div>
+        <div class="type-card" data-type="INTJ"><h3>INTJ — The Architect</h3><p style="color:var(--muted)">Strategic, system-focused; blind spot: distant in social settings.</p></div>
+        <div class="type-card" data-type="ISTP"><h3>ISTP — The Virtuoso</h3><p style="color:var(--muted)">Hands-on, adaptable; blind spot: long-term planning.</p></div>
+        <div class="type-card" data-type="ISFP"><h3>ISFP — The Adventurer</h3><p style="color:var(--muted)">Creative, present-focused; blind spot: routine tasks.</p></div>
+        <div class="type-card" data-type="INFP"><h3>INFP — The Mediator</h3><p style="color:var(--muted)">Idealistic, authentic; blind spot: indecision on details.</p></div>
+        <div class="type-card" data-type="INTP"><h3>INTP — The Thinker</h3><p style="color:var(--muted)">Analytical, curious; blind spot: applying ideas practically.</p></div>
+        <div class="type-card" data-type="ESTP"><h3>ESTP — The Entrepreneur</h3><p style="color:var(--muted)">Bold, pragmatic; blind spot: short-term focus.</p></div>
+        <div class="type-card" data-type="ESFP"><h3>ESFP — The Entertainer</h3><p style="color:var(--muted)">Outgoing, spontaneous; blind spot: long-term commitments.</p></div>
+        <div class="type-card" data-type="ENFP"><h3>ENFP — The Campaigner</h3><p style="color:var(--muted)">Enthusiastic, creative; blind spot: scattered focus.</p></div>
+        <div class="type-card" data-type="ENTP"><h3>ENTP — The Debater</h3><p style="color:var(--muted)">Quick-witted, inventive; blind spot: argument for its own sake.</p></div>
+        <div class="type-card" data-type="ESTJ"><h3>ESTJ — The Executive</h3><p style="color:var(--muted)">Organized, decisive; blind spot: bluntness.</p></div>
+        <div class="type-card" data-type="ESFJ"><h3>ESFJ — The Consul</h3><p style="color:var(--muted)">Friendly, cooperative; blind spot: sensitivity to approval.</p></div>
+        <div class="type-card" data-type="ENFJ"><h3>ENFJ — The Protagonist</h3><p style="color:var(--muted)">Charismatic, motivating; blind spot: overextending help.</p></div>
+        <div class="type-card" data-type="ENTJ"><h3>ENTJ — The Commander</h3><p style="color:var(--muted)">Strategic leader; blind spot: prioritizing efficiency over feelings.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="settings" class="page">
+    <div class="card">
+      <h2>Settings</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px dashed rgba(0,0,0,0.03)">
+        <div>Theme (use this to enable Dark mode)</div>
+        <div>
+          <label style="margin-right:10px"><input type="radio" name="theme" value="light" id="themeLight"> Light</label>
+          <label style="margin-right:10px"><input type="radio" name="theme" value="dark" id="themeDark"> Dark</label>
+          <label><input type="radio" name="theme" value="system" id="themeSystem"> System</label>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px dashed rgba(0,0,0,0.03)">
+        <div>Randomize questions</div>
+        <div><label><input id="randomizeToggle" type="checkbox"> Enable</label></div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0">
+        <div>Save progress automatically</div>
+        <div><label><input id="autosaveToggle" type="checkbox" checked> Enabled</label></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="help" class="page">
+    <div class="card">
+      <h2>Help</h2>
+      <p style="color:var(--muted)">Use the Theme button in the header or Settings → Theme to change Dark/Light. Hover age options to preview and click to select.</p>
+    </div>
+  </section>
+
+</main>
+
+<script>
+/* ================= CONFIG & QUESTIONS (unchanged) ================= */
+const QUESTIONS_ALL = [
+  { q: "You find it easy to introduce yourself to other people.", dimension: "EI" },
+  { q: "You often get so lost in thoughts that you ignore your surroundings.", dimension: "SN" },
+  { q: "You rely more on experience than imagination.", dimension: "SN" },
+  { q: "You enjoy vibrant social events.", dimension: "EI" },
+  { q: "Your decisions are based more on logic than feelings.", dimension: "TF" },
+  { q: "You like to have a to-do list.", dimension: "JP" },
+  { q: "You prefer planned trips over spontaneous ones.", dimension: "JP" },
+  { q: "You tend to be quiet around strangers.", dimension: "EI" },
+  { q: "You often think about the future more than the present.", dimension: "SN" },
+  { q: "You trust reason over emotion.", dimension: "TF" },
+  { q: "You enjoy a structured lifestyle.", dimension: "JP" },
+  { q: "You feel drained after socializing for a long time.", dimension: "EI" },
+  { q: "You are more practical than creative.", dimension: "SN" },
+  { q: "You make decisions with your heart.", dimension: "TF" },
+  { q: "You like to keep your options open.", dimension: "JP" },
+  { q: "You are energized by spending time alone.", dimension: "EI" },
+  { q: "You focus on details more than the big picture.", dimension: "SN" },
+  { q: "You value empathy over logic.", dimension: "TF" },
+  { q: "You prefer to follow a schedule.", dimension: "JP" },
+  { q: "You find it easy to start conversations.", dimension: "EI" },
+  { q: "You are imaginative and enjoy abstract ideas.", dimension: "SN" },
+  { q: "You make decisions based on fairness.", dimension: "TF" },
+  { q: "You enjoy being spontaneous and flexible.", dimension: "JP" },
+  { q: "You feel comfortable being the center of attention.", dimension: "EI" },
+  { q: "You tend to trust facts more than theories.", dimension: "SN" },
+  { q: "You are guided more by emotions than logic.", dimension: "TF" },
+  { q: "You prefer to finish tasks early.", dimension: "JP" },
+  { q: "You enjoy deep conversations more than small talk.", dimension: "EI" },
+  { q: "You are open to new experiences.", dimension: "SN" },
+  { q: "You prefer to work in a logical and organized way.", dimension: "TF" }
+];
+
+const TYPE_INFO = {
+  "ISTJ": { title: "The Inspector", desc: "Practical, responsible, and detail-focused. You prefer structure and clear expectations." },
+  "ISFJ": { title: "The Defender", desc: "Warm, reliable, and considerate. You value helping others and preserving traditions." },
+  "INFJ": { title: "The Advocate", desc: "Insightful, idealistic, and quietly principled. You focus on meaningful causes and relationships." },
+  "INTJ": { title: "The Architect", desc: "Strategic, independent, and curious. You enjoy solving complex problems with long-term plans." },
+  "ISTP": { title: "The Virtuoso", desc: "Practical, adaptable, and action-oriented. You like hands-on problem solving and independence." },
+  "ISFP": { title: "The Adventurer", desc: "Gentle, creative, and sensitive. You appreciate beauty and live in the present moment." },
+  "INFP": { title: "The Mediator", desc: "Idealistic, empathetic, and imaginative. You value authenticity and personal meaning." },
+  "INTP": { title: "The Thinker", desc: "Analytical, curious, and inventive. You enjoy exploring ideas and logical systems." },
+  "ESTP": { title: "The Entrepreneur", desc: "Energetic, bold, and pragmatic. You prefer action and immediate results." },
+  "ESFP": { title: "The Entertainer", desc: "Outgoing, spontaneous, and warm. You love being social and creating fun experiences." },
+  "ENFP": { title: "The Campaigner", desc: "Enthusiastic, imaginative, and sociable. You seek inspiration and connection with others." },
+  "ENTP": { title: "The Debater", desc: "Quick-witted, curious, and inventive. You enjoy debating ideas and challenging assumptions." },
+  "ESTJ": { title: "The Executive", desc: "Organized, decisive, and practical. You prefer structure and getting things done efficiently." },
+  "ESFJ": { title: "The Consul", desc: "Friendly, conscientious, and cooperative. You value harmony and helping others feel included." },
+  "ENFJ": { title: "The Protagonist", desc: "Charismatic, empathetic, and inspiring. You motivate others and focus on group growth." },
+  "ENTJ": { title: "The Commander", desc: "Confident, strategic, and driven. You naturally lead toward long-term goals and results." }
+};
+
+const PER_PAGE = 5;
+const STORAGE_KEY = "mbti_app_chartfix_state";
+
+/* state */
+let state = {
+  ageGroup: null,
+  questions: [],
+  currentPage: 0,
+  answers: {},
+  theme: "light",
+  randomize: false,
+  autosave: true
+};
+
+let lastScores = null; // store last calculated scores so redraw on theme change works
+
+function loadState(){ try{ const raw = localStorage.getItem(STORAGE_KEY); if(raw) Object.assign(state, JSON.parse(raw)); }catch(e){ console.warn("loadState", e); } }
+function saveState(){ if(!state.autosave) return; const snap = { ageGroup: state.ageGroup, questions: state.questions, currentPage: state.currentPage, answers: state.answers, theme: state.theme, randomize: state.randomize, autosave: state.autosave }; localStorage.setItem(STORAGE_KEY, JSON.stringify(snap)); }
+
+function applyThemeFromState(){
+  if(state.theme === "light"){ document.body.classList.remove("dark"); }
+  else if(state.theme === "dark"){ document.body.classList.add("dark"); }
+  else {
+    const prefers = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.body.classList.toggle("dark", prefers);
+    if(window.matchMedia){
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      mq.onchange = (e) => { if(state.theme === "system"){ document.body.classList.toggle("dark", e.matches); } };
+    }
+  }
+  const headerBtn = document.getElementById("headerThemeToggle");
+  if(headerBtn) headerBtn.textContent = document.body.classList.contains("dark") ? "☀️" : "🌙";
+  document.getElementById("themeLight") && (document.getElementById("themeLight").checked = state.theme === "light");
+  document.getElementById("themeDark") && (document.getElementById("themeDark").checked = state.theme === "dark");
+  document.getElementById("themeSystem") && (document.getElementById("themeSystem").checked = state.theme === "system");
+}
+
+/* small utils */
+function shuffle(arr){ for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
+function buildQuestionSet(base){ const list = base.map((it,i)=> ({ ...it, id: i })); return state.randomize ? shuffle(list.slice()) : list; }
+function escapeHtml(s){ return (s+"").replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function labelFor(v){ if(v===1) return "Strongly disagree"; if(v===2) return "Disagree"; if(v===3) return "Neutral"; if(v===4) return "Agree"; return "Strongly agree"; }
+
+/* routing & sidebar */
+const pages = ["home","age","quiz","result","about","settings","help"];
+function showPage(name){ pages.forEach(p=> document.getElementById(p).classList.toggle("active", p===name)); closeSidebar(); if(name==="quiz") renderPage(); }
+const sidebarEl = document.getElementById("sidebar"), overlay = document.getElementById("overlay");
+function closeSidebar(){ sidebarEl.classList.remove("active"); overlay.classList.remove("active"); sidebarEl.setAttribute("aria-hidden","true"); }
+document.getElementById("openMenu").addEventListener("click", ()=>{ sidebarEl.classList.add("active"); overlay.classList.add("active"); sidebarEl.setAttribute("aria-hidden","false"); });
+overlay.addEventListener("click", ()=> closeSidebar());
+document.querySelectorAll(".menu-link").forEach(a => a.addEventListener("click", (e)=>{ e.preventDefault(); showPage(a.dataset.page); }));
+
+/* age selection */
+document.getElementById("startBtn").addEventListener("click", ()=> showPage("age"));
+document.getElementById("learnMore").addEventListener("click", ()=> showPage("about"));
+document.querySelectorAll(".age-btn[data-age]").forEach(btn=>{
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".age-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    chooseAgeSet(btn.dataset.age);
+  });
+});
+function chooseAgeSet(age){
+  state.ageGroup = age;
+  state.questions = buildQuestionSet(age === "teen" ? QUESTIONS_ALL.slice(0,20) : QUESTIONS_ALL.slice(0));
+  state.currentPage = 0;
+  state.answers = {};
+  saveState();
+  showPage("quiz");
+}
+
+/* header home button & theme toggle */
+document.getElementById("homeBtn").addEventListener("click", ()=> showPage("home"));
+
+const headerThemeToggle = document.getElementById("headerThemeToggle");
+headerThemeToggle.addEventListener("click", () => {
+  if(state.theme === "dark"){ state.theme = "light"; } else { state.theme = "dark"; }
+  applyThemeFromState();
+  saveState();
+  // redraw chart if result page is visible so colors update
+  if(document.getElementById("result").classList.contains("active") && lastScores){
+    drawRadar(lastScores);
+  }
+});
+
+/* settings wiring */
+const themeLight = document.getElementById("themeLight");
+const themeDark = document.getElementById("themeDark");
+const themeSystem = document.getElementById("themeSystem");
+const randomizeToggle = document.getElementById("randomizeToggle");
+const autosaveToggle = document.getElementById("autosaveToggle");
+const clearProgress = document.getElementById("clearProgress");
+
+themeLight && themeLight.addEventListener("change", ()=> { if(themeLight.checked){ state.theme = "light"; applyThemeFromState(); saveState(); if(document.getElementById("result").classList.contains("active") && lastScores) drawRadar(lastScores); }});
+themeDark && themeDark.addEventListener("change", ()=> { if(themeDark.checked){ state.theme = "dark"; applyThemeFromState(); saveState(); if(document.getElementById("result").classList.contains("active") && lastScores) drawRadar(lastScores); }});
+themeSystem && themeSystem.addEventListener("change", ()=> { if(themeSystem.checked){ state.theme = "system"; applyThemeFromState(); saveState(); if(document.getElementById("result").classList.contains("active") && lastScores) drawRadar(lastScores); }});
+randomizeToggle && randomizeToggle.addEventListener("change", (e)=> { state.randomize = e.target.checked; saveState(); });
+autosaveToggle && autosaveToggle.addEventListener("change", (e)=> { state.autosave = e.target.checked; saveState(); });
+clearProgress && clearProgress.addEventListener("click", ()=> { if(confirm("Clear saved progress? This will reset the test.")){ localStorage.removeItem(STORAGE_KEY); location.reload(); }});
+
+/* quiz rendering */
+const quizForm = document.getElementById("quizForm");
+const progressBar = document.getElementById("progressBar");
+const prevBtn = document.getElementById("prevBtn");
+const nextBtn = document.getElementById("nextBtn");
+
+function renderPage(){
+  quizForm.innerHTML = "";
+  if(!state.questions || state.questions.length === 0){
+    quizForm.innerHTML = `<div style="color:var(--muted)">No questions loaded. Choose an age group to start.</div>`;
+    progressBar.style.width = "0%";
+    prevBtn.disabled = true;
+    nextBtn.disabled = true;
+    return;
+  }
+  const start = state.currentPage * PER_PAGE;
+  const end = Math.min(start + PER_PAGE, state.questions.length);
+
+  state.questions.slice(start, end).forEach((q, i) => {
+    const qIndex = start + i;
+    const node = document.createElement("div");
+    node.className = "question";
+    node.innerHTML = `
+      <div class="question-text">
+        <div class="q-num">${qIndex + 1}.</div>
+        <div class="q-content" id="qtext_${q.id}">${escapeHtml(q.q)}</div>
+      </div>
+
+      <div class="answers-text">
+        <span>Disagree</span>
+        <span>Neutral</span>
+        <span>Agree</span>
+      </div>
+
+      <div class="answers" role="radiogroup" aria-labelledby="qtext_${q.id}">
+        ${[1,2,3,4,5].map(v => {
+          const id = `q_${q.id}_${v}`;
+          const checked = state.answers[q.id] === v ? "checked" : "";
+          return `
+            <input type="radio" id="${id}" name="q_${q.id}" value="${v}" ${checked} aria-label="${labelFor(v)}" />
+            <label class="answer-label" for="${id}" title="${labelFor(v)}"><span class="circle pos${v}" aria-hidden="true"></span></label>
+          `;
+        }).join("")}
+      </div>
+    `;
+    quizForm.appendChild(node);
+  });
+
+  quizForm.querySelectorAll('input[type="radio"]').forEach(inp => {
+    inp.addEventListener("change", (e) => {
+      const parts = e.target.id.split("_");
+      const qid = parseInt(parts[1], 10);
+      const val = parseInt(parts[2], 10);
+      state.answers[qid] = val;
+      saveState();
+    });
+  });
+
+  prevBtn.disabled = state.currentPage === 0;
+  nextBtn.textContent = (end === state.questions.length) ? "Submit" : "Next";
+  progressBar.style.width = `${Math.round((end / state.questions.length) * 100)}%`;
+}
+
+/* nav */
+prevBtn.addEventListener("click", () => { if(state.currentPage > 0){ state.currentPage--; renderPage(); saveState(); }});
+nextBtn.addEventListener("click", () => {
+  const start = state.currentPage * PER_PAGE;
+  const end = Math.min(start + PER_PAGE, state.questions.length);
+  const unanswered = state.questions.slice(start, end).some(q => state.answers[q.id] === undefined);
+  if(unanswered && !confirm("Some questions on this page are unanswered. Continue?")) return;
+  const willFinish = (state.currentPage + 1) * PER_PAGE >= state.questions.length;
+  if(willFinish){
+    if(!allAnswered() && !confirm("Not all questions answered. Submit anyway?")) return;
+    calculateResult();
+  } else {
+    state.currentPage++;
+    renderPage();
+    saveState();
+  }
+});
+function allAnswered(){ return state.questions.every(q => state.answers[q.id] !== undefined && state.answers[q.id] !== null); }
+
+/* result calculation */
+function calculateResult(){
+  const totals = { EI: 0, SN: 0, TF: 0, JP: 0 };
+  const counts = { EI: 0, SN: 0, TF: 0, JP: 0 };
+
+  state.questions.forEach(q => {
+    const v = state.answers[q.id];
+    if (v !== undefined && v !== null) {
+      totals[q.dimension] += v;
+      counts[q.dimension]++;
+    }
+  });
+
+  function avg(dim) { return counts[dim] ? (totals[dim] / counts[dim]) : 3; }
+  function decide(dim, letters) { return avg(dim) >= 3 ? letters[0] : letters[1]; }
+  function sidePercent(dim, preferFirst) {
+    const a = avg(dim);
+    return Math.round(preferFirst ? ((a - 1) / 4) * 100 : ((5 - a) / 4) * 100);
+  }
+
+  const letterEI = decide("EI", ["E","I"]);
+  const letterSN = decide("SN", ["N","S"]);
+  const letterTF = decide("TF", ["T","F"]);
+  const letterJP = decide("JP", ["J","P"]);
+  const type = letterEI + letterSN + letterTF + letterJP;
+
+  const breakdown = {
+    EI: { primary: letterEI, percent: sidePercent("EI", letterEI === "E"), other: letterEI === "E" ? "I" : "E", otherPercent: 100 - sidePercent("EI", letterEI === "E") },
+    SN: { primary: letterSN, percent: sidePercent("SN", letterSN === "N"), other: letterSN === "N" ? "S" : "N", otherPercent: 100 - sidePercent("SN", letterSN === "N") },
+    TF: { primary: letterTF, percent: sidePercent("TF", letterTF === "T"), other: letterTF === "T" ? "F" : "T", otherPercent: 100 - sidePercent("TF", letterTF === "T") },
+    JP: { primary: letterJP, percent: sidePercent("JP", letterJP === "J"), other: letterJP === "J" ? "P" : "J", otherPercent: 100 - sidePercent("JP", letterJP === "J") }
+  };
+
+  const info = TYPE_INFO[type] || { title: "", desc: "A combination of traits that makes you unique." };
+
+  document.getElementById("resultTitle").textContent = `${type} — ${info.title}`;
+  document.getElementById("resultSummary").innerHTML = `<div style="font-weight:700">${info.desc}</div><div style="color:var(--muted);margin-top:8px">Age group: ${state.ageGroup || 'not selected'}</div>`;
+
+  const breakdownContainer = document.getElementById("breakdownContainer");
+  breakdownContainer.innerHTML = "";
+  ["EI","SN","TF","JP"].forEach(key => {
+    const b = breakdown[key];
+    const d = document.createElement("div");
+    d.className = "break-item";
+    d.innerHTML = `<h4 style="margin:0">${b.primary} vs ${b.other}</h4><p style="font-weight:700;margin:8px 0">${b.primary} ${b.percent}% • ${b.other} ${b.otherPercent}%</p>`;
+    breakdownContainer.appendChild(d);
+  });
+
+  lastScores = { EI: breakdown.EI.percent, SN: breakdown.SN.percent, TF: breakdown.TF.percent, JP: breakdown.JP.percent };
+
+  showPage("result");
+  state.currentPage = 0;
+  saveState();
+
+  drawRadar(lastScores);
+
+  document.getElementById("retryBtn").onclick = () => {
+    if (confirm("Reset answers and try again?")) {
+      state.answers = {};
+      state.currentPage = 0;
+      saveState();
+      showPage("age");
+    }
+  };
+  document.getElementById("copyBtn").onclick = copyResultToClipboard;
+  document.getElementById("downloadPNG").onclick = downloadResultPNG;
+  document.getElementById("downloadPDF").onclick = downloadResultPDF;
+}
+
+/* Chart helpers - READ CSS VARS FROM document.body so body.dark vars are used */
+let radarChart = null;
+
+function getChartColors(){
+  // <-- IMPORTANT: use computed style on document.body so body.dark CSS vars are respected
+  const cs = getComputedStyle(document.body);
+  const brand = cs.getPropertyValue('--brand').trim() || '#3e6ce9';
+  const brandStrong = cs.getPropertyValue('--brand-strong').trim() || '#2b4dbf';
+  const muted = cs.getPropertyValue('--muted-text').trim() || '#6d7580';
+  const text = cs.getPropertyValue('--text').trim() || '#111827';
+  const breakBorder = cs.getPropertyValue('--break-border').trim() || (document.body.classList.contains('dark') ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)');
+
+  function hexToRGBA(hex, alpha){
+    const h = hex.replace('#','');
+    if(h.length !== 6) return `rgba(62,108,233,${alpha})`;
+    const r = parseInt(h.substr(0,2),16), g = parseInt(h.substr(2,2),16), b = parseInt(h.substr(4,2),16);
+    return `rgba(${r},${g},${b},${alpha})`;
+  }
+  return { brand, brandStrong, muted, text, breakBorder, brandRGBA: (a)=> hexToRGBA(brand, a), brandStrongRGBA: (a)=> hexToRGBA(brandStrong, a) };
+}
+
+function drawRadar(scores){
+  const ctx = document.getElementById("radarChart").getContext("2d");
+  const cols = getChartColors();
+
+  const bgFill = cols.brandRGBA(0.18);
+  const border = cols.brand;
+  const point = cols.brandRGBA(0.95);
+  const gridColor = cols.breakBorder || (document.body.classList.contains('dark') ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)');
+  const tickColor = cols.muted || (document.body.classList.contains('dark') ? '#9aa6b2' : '#6d7580');
+
+  const data = {
+    labels: ["E/I","S/N","T/F","J/P"],
+    datasets: [{
+      label: "Strength (%)",
+      data: [scores.EI, scores.SN, scores.TF, scores.JP],
+      fill: true,
+      backgroundColor: bgFill,
+      borderColor: border,
+      pointBackgroundColor: point
+    }]
+  };
+
+  const config = {
+    type: 'radar',
+    data,
+    options: {
+      maintainAspectRatio: true,
+      scales: {
+        r: {
+          min: 0,
+          max: 100,
+          ticks: {
+            stepSize: 25,
+            color: tickColor
+          },
+          grid: { color: gridColor },
+          angleLines: { color: gridColor },
+          pointLabels: { color: tickColor }
+        }
+      },
+      plugins: {
+        legend: { display: false }
+      }
+    }
+  };
+
+  if(radarChart) radarChart.destroy();
+  radarChart = new Chart(ctx, config);
+}
+
+/* copy / downloads */
+function copyResultToClipboard(){
+  const title = document.getElementById("resultTitle").textContent;
+  const summary = document.getElementById("resultSummary").innerText;
+  const boxes = Array.from(document.querySelectorAll(".break-item")).map(b => b.innerText).join("\n\n");
+  const txt = `${title}\n\n${summary}\n\n${boxes}`;
+  navigator.clipboard?.writeText(txt).then(()=> alert("Result copied."), ()=> alert("Could not copy automatically."));
+}
+async function downloadResultPNG(){
+  const node = document.getElementById("resultCard");
+  const canvas = await html2canvas(node, { scale: 2 });
+  const url = canvas.toDataURL("image/png");
+  const a = document.createElement("a"); a.href = url; a.download = "personality-result.png"; document.body.appendChild(a); a.click(); a.remove();
+}
+async function downloadResultPDF(){
+  const { jsPDF } = window.jspdf;
+  const node = document.getElementById("resultCard");
+  const canvas = await html2canvas(node, { scale: 2 });
+  const imgData = canvas.toDataURL("image/png");
+  const pdf = new jsPDF({ orientation:"portrait", unit:"pt", format:"a4" });
+  const pdfWidth = pdf.internal.pageSize.getWidth();
+  const imgProps = pdf.getImageProperties(imgData);
+  const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+  pdf.addImage(imgData, 'PNG', 0, 20, pdfWidth, pdfHeight);
+  pdf.save("personality-result.pdf");
+}
+
+/* keyboard nav */
+document.addEventListener("keydown", (e) => {
+  if(e.key === "ArrowRight") document.getElementById("nextBtn")?.click();
+  if(e.key === "ArrowLeft") document.getElementById("prevBtn")?.click();
+});
+
+/* init */
+function init(){
+  loadState();
+  if(!state.theme) state.theme = "light";
+  applyThemeFromState();
+
+  if(state.questions && state.questions.length && state.questions[0].id === undefined){
+    state.questions = state.questions.map(q => {
+      const idx = QUESTIONS_ALL.findIndex(x => x.q === q.q && x.dimension === q.dimension);
+      return { ...q, id: idx >= 0 ? idx : Math.floor(Math.random()*100000) };
+    });
+    saveState();
+  }
+
+  if(state.questions && state.questions.length) showPage("quiz");
+  else showPage("home");
+
+  document.getElementById("randomizeToggle").checked = !!state.randomize;
+  document.getElementById("autosaveToggle").checked = state.autosave !== false;
+
+  document.querySelectorAll('.menu-link').forEach(a => a.addEventListener('click', ()=> closeSidebar()));
+
+  if(state.ageGroup){
+    document.querySelectorAll('.age-btn').forEach(b => b.classList.toggle('active', b.dataset.age === state.ageGroup));
+  }
+
+  // draw an initial chart (empty) so canvas is initialized using current theme colors
+  drawRadar({EI:0,SN:0,TF:0,JP:0});
+}
+init();
+</script>
+</body>
+</html>
